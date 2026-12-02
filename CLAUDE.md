@@ -30,7 +30,8 @@ silenciosa é esquecimento.
 arquitetura, código, persistência e Signals. **Código que a equipe não consegue
 explicar é dívida, mesmo funcionando.** Entre a solução esperta e a explicável,
 escolha a explicável. Toda funcionalidade nova entra no guia
-(`docs/guia-do-projeto.md`) no mesmo ciclo em que entra no código.
+(`docs/guia-do-projeto.md`) no mesmo ciclo em que entra no código, e toda
+mudança de estrutura ou de padrão entra em `docs/arquitetura.md`.
 
 ## 2. Mapa do repositório
 
@@ -40,7 +41,9 @@ escolha a explicável. Toda funcionalidade nova entra no guia
 ├── PROPOSTA.md              Entrega 1
 ├── ENTREGAS_2_E_3.md        registro original do modelo de relato e dos roteiros
 ├── docs/entregas.md         ★ o que cada entrega pede, roteiros e relato de IA (versão atual)
+├── docs/roteiro-video-entrega-2.md  roteiro do vídeo da Entrega 2: preparo, falas e conferências
 ├── docs/guia-do-projeto.md  ★ consulta rápida para o vídeo e a arguição
+├── docs/arquitetura.md      ★ camadas, padrões e decisões: como o app foi construído
 ├── .planning/               planos NNN-nome.md, um por funcionalidade
 ├── lib/
 │   ├── main.dart            abre o banco, cria o store, carrega, runApp
@@ -206,7 +209,8 @@ fora dele.
 - [ ] Nenhum cálculo de valor exibido feito fora de um `computed`
 - [ ] Signals e effects locais descartados no `dispose()`
 - [ ] `README.md` e `docs/guia-do-projeto.md` atualizados (funcionalidade, onde
-      está o Signals, pergunta provável)
+      está o Signals, pergunta provável); `docs/arquitetura.md` se a estrutura
+      ou um padrão mudou
 - [ ] Limitações e próximos passos comunicados
 
 ## 9. O que ficou de fora — e por quê

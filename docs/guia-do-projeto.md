@@ -1,8 +1,9 @@
 # Guia do projeto — consulta rápida
 
 Documento de estudo da equipe para gravar os vídeos e responder à arguição.
-Fiel ao código da branch `ian/desenvolvimento` em 02/12/2026. Detalhes de
-instalação e arquitetura completa: `README.md`.
+Fiel ao código da branch `ian/desenvolvimento` em 02/12/2026. Instalação:
+`README.md`. Arquitetura e construção do código, camada por camada:
+`docs/arquitetura.md`.
 
 **Índice:** [1. Em 30 segundos](#1-em-30-segundos) ·
 [2. Requisitos × onde estão](#2-requisitos-do-trabalho--onde-estão) ·
@@ -183,6 +184,9 @@ CREATE TABLE despesas (
    fácil de explicar.
 10. **SnackBar com ação usa `persist: false`**: nesta versão do Flutter, um
     SnackBar com botão fica na tela para sempre por padrão.
+11. **Sem efeito ao rolar além da borda** (`overscroll: false` no
+    `MaterialApp`): o esticamento do Android 12+ deformava a tela inteira com
+    o trackpad do Mac no emulador. A lista agora só para na borda.
 
 ## 9. Perguntas prováveis
 
@@ -243,7 +247,7 @@ mesmas despesas do signal, dentro de um `batch`.
 
 ## 10. Testes e como sabemos que funciona
 
-`flutter test` → **40 testes, todos passando** · `flutter analyze` → sem problemas.
+`flutter test` → **41 testes, todos passando** · `flutter analyze` → sem problemas.
 
 | Arquivo | O que protege |
 |---|---|
@@ -251,6 +255,7 @@ mesmas despesas do signal, dentro de um `batch`.
 | `test/formatadores_test.dart` (8) | R$, leitura de valores digitados, datas, nomes de mês, normalização da busca |
 | `test/widget_test.dart` (1) | a tela reage a mudanças no store sem `setState` |
 | `test/telas_entrega_2_test.dart` (6) | busca na tela, desfazer, alerta + "Ver resumo", Resumo sem overflow **no tamanho de um celular**, toque na barra troca o mês |
+| `test/rolagem_test.dart` (1) | puxar além do topo do Resumo não estica nem move o conteúdo |
 
 **Teste que testa de verdade (mutação manual).** Estragamos de propósito as
 linhas mais delicadas para ver se algum teste ficava vermelho:
@@ -275,7 +280,7 @@ fechar/reabrir o app para conferir a persistência.
 |---|---|---|
 | 24/11/2026 | Gabriel | Commit inicial: estrutura completa com 2 CRUDs, SQLite, store com signals, 3 abas, 18 testes, `README`, `PROPOSTA`, `ENTREGAS_2_E_3` |
 | 25/11/2026 | equipe | Entrega 1 (proposta) |
-| 02/12/2026 | Ian (com Claude Code) | Branch `ian/desenvolvimento`. Análise do projeto, `CLAUDE.md` (regras para o agente de IA), plano `.planning/001`, 6 funcionalidades novas com testes primeiro (18 → 40 testes), este guia |
+| 02/12/2026 | Ian (com Claude Code) | Branch `ian/desenvolvimento`. Análise do projeto, `CLAUDE.md` (regras para o agente de IA), plano `.planning/001`, 6 funcionalidades novas com testes primeiro, rolagem sem distorção nas bordas (18 → 41 testes), este guia |
 
 ## 12. Relato do uso de IA
 
@@ -284,7 +289,7 @@ Para a arguição, o essencial em três frases:
 
 - **Ferramenta:** Claude Code (agente de programação no terminal), seguindo as
   regras do `CLAUDE.md`, numa branch separada; a equipe aprova escopo e commits.
-- **Verificação:** teste escrito antes do código, 40 testes e `flutter analyze`
+- **Verificação:** teste escrito antes do código, 41 testes e `flutter analyze`
   a cada mudança, teste do teste (seção 10), telas conferidas em tamanho de
   celular e no aparelho.
 - **O que a verificação pegou:** o bug do `SignalBuilder` da primeira versão,
@@ -293,8 +298,9 @@ Para a arguição, o essencial em três frases:
 
 ## 13. Roteiro dos vídeos
 
-Roteiro da Entrega 2 (até 3 min, com os dados a preparar antes de gravar) e
-roteiro provisório da Entrega 3 (até 2 min): `docs/entregas.md`.
+Roteiro da Entrega 2 (até 3 min), com o preparo, as falas e o que conferir em
+cada cena: `docs/roteiro-video-entrega-2.md`. Roteiro provisório da Entrega 3
+(até 2 min): `docs/entregas.md`.
 
 ## 14. Limitações e próximos passos
 

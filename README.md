@@ -43,11 +43,15 @@ Em qualquer aba, quando uma despesa faz uma categoria **passar do orçamento**, 
 Na primeira abertura o app cria 4 categorias de exemplo.
 
 **Consulta rápida para o vídeo e a arguição:** [`docs/guia-do-projeto.md`](docs/guia-do-projeto.md).
+**Arquitetura e construção do código, camada por camada:** [`docs/arquitetura.md`](docs/arquitetura.md).
 **Entregas (roteiros dos vídeos e relato do uso de IA):** [`docs/entregas.md`](docs/entregas.md).
 
 ---
 
 ## Arquitetura
+
+Resumo abaixo. Camadas, padrões, decisões e perguntas prováveis:
+[`docs/arquitetura.md`](docs/arquitetura.md).
 
 ```
 lib/
@@ -172,3 +176,4 @@ flutter test
 - `test/formatadores_test.dart`: formatação de R$, leitura de valores digitados, nomes de mês e normalização da busca.
 - `test/widget_test.dart`: a tela reage a mudanças no store sem `setState`.
 - `test/telas_entrega_2_test.dart`: busca, desfazer, alerta com "Ver resumo" e a aba Resumo no tamanho de um celular.
+- `test/rolagem_test.dart`: rolar além do topo não estica nem distorce a tela.

@@ -51,90 +51,18 @@ Pontos de atenção para a arguição:
 > como estão sendo usadas, incluindo as atividades em que foram empregadas e
 > como a equipe está verificando os resultados produzidos."
 
-### Antes de gravar
+### Vídeo
 
-1. Instalar no celular a versão da branch `ian/desenvolvimento` (`flutter run --release`).
-2. Lançar as despesas abaixo (o seletor de data aceita meses passados). A
-   comparação com novembro e o gráfico de 6 meses aparecem cheios, e Lazer
-   fica em R$ 180,00 de R$ 200,00, pronto para estourar ao vivo.
-3. Conferir que **não** existe a categoria "Academia": ela é criada no vídeo.
-4. Celular em "Não perturbe", brilho alto, bateria carregada.
-5. Ensaiar uma vez com cronômetro. Alvo: 2 min 50 s.
+Roteiro pronto para ensaiar e gravar, com o preparo dos dados, o que fazer e o
+que falar em cada cena e o que conferir:
+[`docs/roteiro-video-entrega-2.md`](roteiro-video-entrega-2.md).
 
-| Mês | Despesa | Categoria | Valor (R$) |
-|---|---|---|---|
-| Dezembro | Supermercado | Alimentação | 320,50 |
-| Dezembro | Uber | Transporte | 23,90 |
-| Dezembro | Conta de luz | Contas da casa | 187,44 |
-| Dezembro | Cinema | Lazer | 60,00 |
-| Dezembro | Show | Lazer | 120,00 |
-| Novembro | Mercado do mês | Alimentação | 510,00 |
-| Novembro | Gasolina | Transporte | 250,00 |
-| Novembro | Internet | Contas da casa | 99,90 |
-| Outubro | Mercado | Alimentação | 470,00 |
-| Outubro | Gasolina | Transporte | 150,00 |
-| Setembro | Mercado | Alimentação | 390,00 |
+Duas versões com o mesmo preparo:
 
-### Roteiro (cerca de 2 min 55 s)
-
-1. **Abertura — 0:00 a 0:15**
-   - Mostrar: o app na aba Despesas; tocar em Categorias e Resumo e voltar.
-   - Falar: "Este é o Cofrinho, um app de controle de gastos em Flutter. Tem
-     dois cadastros, categorias e despesas, salva tudo em SQLite e usa Flutter
-     Signals para as telas se atualizarem sozinhas."
-2. **CRUD de categoria — 0:15 a 0:45**
-   - Mostrar: Categorias → "Nova categoria" → digitar "Academia" (a prévia
-     acompanha) → orçamento 100 → uma cor → "Criar categoria". Tocar em
-     Academia → trocar a cor → "Salvar alterações". Lixeira → "Excluir".
-   - Falar: "Na aba Categorias eu crio a Academia, com orçamento de cem reais.
-     A prévia acompanha o que eu digito. Toco nela para editar a cor e salvo. E
-     excluo pela lixeira: o app avisa quantas despesas iriam junto. Aqui,
-     nenhuma."
-3. **CRUD de despesa e Desfazer — 0:45 a 1:15**
-   - Mostrar: Despesas → "Nova despesa" → "Almoço", 35, Alimentação → "Salvar
-     despesa". Tocar em Almoço → valor 42 → "Salvar alterações". Deslizar
-     Almoço para a esquerda → "Excluir" → "Desfazer".
-   - Falar: "Agora as despesas. Lanço um almoço de trinta e cinco reais. Toco
-     nele e corrijo para quarenta e dois. Para excluir, deslizo e confirmo. Se
-     foi engano, toco em Desfazer e ela volta, com o total junto."
-4. **Busca e filtro — 1:15 a 1:35**
-   - Mostrar: lupa → digitar "mer" → lista e total mudam → chip Alimentação →
-     X para fechar a busca → "Todas".
-   - Falar: "A busca filtra enquanto eu digito, sem ligar para acentos, e o
-     total acompanha. Ela combina com o filtro por categoria e com o mês
-     escolhido."
-5. **Orçamento estourado ao vivo — 1:35 a 1:55**
-   - Mostrar: "Nova despesa" → "Teatro", 40, Lazer → "Salvar despesa" → aviso
-     "Lazer passou do orçamento: R$ 220,00 de R$ 200,00" → "Ver resumo".
-   - Falar: "Lazer estava em cento e oitenta de duzentos. Lanço um teatro de
-     quarenta e o aviso aparece sozinho: é um effect do Signals reagindo à
-     mudança nos dados."
-6. **Resumo — 1:55 a 2:35**
-   - Mostrar: indicadores (gasto do mês com "x% acima/abaixo de novembro"),
-     alerta, rosca e ranking; rolar até "Últimos 6 meses"; tocar em "out"; ir à
-     aba Despesas, que já está em outubro.
-   - Falar: "O Resumo traz o gasto do mês comparado ao anterior, o alerta de
-     orçamento, a divisão por categoria e os últimos seis meses. Nada é
-     recalculado na tela: são valores derivados que se atualizam quando os
-     dados mudam. Se toco em outubro, o mês muda em todas as abas, porque elas
-     leem o mesmo estado."
-7. **Persistência e encerramento — 2:35 a 2:55**
-   - Mostrar: fechar o app pelos recentes → abrir de novo → dezembro continua
-     com o Teatro.
-   - Falar: "Por fim, fecho o app por completo e abro de novo: tudo continua
-     aqui, porque os dados ficam no SQLite do celular. Esse é o Cofrinho no
-     estágio atual."
-
-Se o ensaio passar de 2 min 55 s, corte a troca de cor na cena 2.
-
-### Gravar e enviar
-
-- Gravador de tela do próprio celular, com o microfone ligado (Samsung: painel
-  rápido → "Gravador de tela" → "Som da mídia e microfone"). Também dá para
-  gravar sem áudio e narrar por cima num editor.
-- Conferir: até 3:00, nenhum código-fonte, voz audível.
-- YouTube como "Não listado" (ou Google Drive com "Qualquer pessoa com o
-  link"). Testar o link numa janela anônima.
+- **curta, cerca de 2 min:** apresentação e proposta, os dois cadastros, alerta
+  de orçamento, Resumo, persistência e próximos passos;
+- **completa, cerca de 2 min 53 s:** inclui também busca, filtro, edição de
+  despesa e desfazer.
 
 ### Relato do uso de IA (texto para colar)
 
@@ -177,7 +105,7 @@ Se o ensaio passar de 2 min 55 s, corte a troca de cor na cena 2.
 
 **Como a equipe verifica os resultados**
 
-- **Testes automatizados:** 40 testes (18 da primeira versão e 22 novos) cobrem
+- **Testes automatizados:** 41 testes (18 da primeira versão e 23 novos) cobrem
   as regras do estado, os cálculos e as telas. Rodam a cada mudança, e o
   analisador do Flutter não aponta nenhum problema.
 - **Teste antes do código:** o comportamento esperado é definido no teste
@@ -248,7 +176,9 @@ Revisar quando as funcionalidades da versão final estiverem fechadas.
 ### Divisão para a arguição
 
 Cada integrante domina uma parte, mas todos precisam saber o fluxo geral
-(`docs/guia-do-projeto.md`, seções 5 e 6).
+(`docs/guia-do-projeto.md`, seções 5 e 6) e a arquitetura em camadas
+(`docs/arquitetura.md`). O professor avisou que vai perguntar mais sobre
+arquitetura e construção do código.
 
 | Parte | Arquivos | O que precisa saber explicar | Quem |
 |---|---|---|---|
@@ -257,4 +187,5 @@ Cada integrante domina uma parte, mas todos precisam saber o fluxo geral
 | Telas e componentes | `lib/screens/*`, `lib/widgets/*` | a regra do `SignalBuilder`, signals locais e `dispose`, busca, gráficos sem biblioteca | [preencher] |
 | Testes e validações | `test/*`, `lib/util/formatadores.dart` | repositórios falsos, teste antes do código, teste do teste, testes no tamanho de celular | [preencher] |
 
-Perguntas prováveis e respostas: `docs/guia-do-projeto.md`, seção 9.
+Perguntas prováveis e respostas: sobre Signals, `docs/guia-do-projeto.md`,
+seção 9; sobre arquitetura, `docs/arquitetura.md`, seção 12.
