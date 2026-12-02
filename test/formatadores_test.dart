@@ -44,4 +44,23 @@ void main() {
     expect(formatarData(DateTime(2026, 3, 7)), '07/03/2026');
     expect(formatarMes(DateTime(2026, 11)), 'Novembro de 2026');
   });
+
+  test('nome do mês em minúsculas, para frases', () {
+    expect(formatarNomeDoMes(DateTime(2026, 10)), 'outubro');
+    expect(formatarNomeDoMes(DateTime(2026, 3)), 'março');
+  });
+
+  test('mês abreviado para o eixo do gráfico', () {
+    expect(formatarMesCurto(DateTime(2026, 3)), 'mar');
+    expect(formatarMesCurto(DateTime(2026, 9)), 'set');
+    expect(formatarMesCurto(DateTime(2026, 11)), 'nov');
+  });
+
+  test('normalizarParaBusca tira acentos, caixa e espaços das pontas', () {
+    expect(normalizarParaBusca('  Pão de Açúcar '), 'pao de acucar');
+    expect(normalizarParaBusca('Ônibus'), 'onibus');
+    expect(normalizarParaBusca('Café com LEITE'), 'cafe com leite');
+    expect(normalizarParaBusca('Água, gás e luz'), 'agua, gas e luz');
+    expect(normalizarParaBusca(''), '');
+  });
 }
