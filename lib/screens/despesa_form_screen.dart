@@ -108,6 +108,7 @@ class _DespesaFormScreenState extends State<DespesaFormScreen> {
 
   Future<void> _excluir() async {
     final store = StoreScope.read(context);
+    final messenger = ScaffoldMessenger.of(context);
     final d = widget.despesa!;
     final confirmou = await confirmarExclusao(
       context,
@@ -119,7 +120,11 @@ class _DespesaFormScreenState extends State<DespesaFormScreen> {
     await store.removerDespesa(d.id!);
     if (!mounted) return;
     Navigator.of(context).pop();
-    mostrarMensagem(context, 'Despesa excluída');
+    mostrarMensagemComDesfazer(
+      messenger,
+      texto: 'Despesa excluída',
+      aoDesfazer: () => store.restaurarDespesa(d),
+    );
   }
 
   @override

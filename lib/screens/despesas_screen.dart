@@ -12,15 +12,66 @@ import 'despesa_form_screen.dart';
 
 /// Aba "Despesas": READ (lista) + DELETE (deslizar) do CRUD de despesas.
 /// CREATE pelo botão "+" e UPDATE tocando num item.
-class DespesasScreen extends StatelessWidget {
+class DespesasScreen extends StatefulWidget {
   const DespesasScreen({super.key});
+
+  @override
+  State<DespesasScreen> createState() => _DespesasScreenState();
+}
+
+class _DespesasScreenState extends State<DespesasScreen> {
+  final _campoBusca = TextEditingController();
+  final _buscando = signal(false);
+
+  @override
+  void dispose() {
+    _campoBusca.dispose();
+    _buscando.dispose();
+    super.dispose();
+  }
+
+  void _fecharBusca(AppStore store) {
+    _campoBusca.clear();
+    store.definirBusca('');
+    _buscando.value = false;
+  }
 
   @override
   Widget build(BuildContext context) {
     final store = StoreScope.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Despesas')),
+      appBar: AppBar(
+        title: SignalBuilder(
+          builder: (context) => _buscando.value
+              ? TextField(
+                  controller: _campoBusca,
+                  autofocus: true,
+                  textInputAction: TextInputAction.search,
+                  decoration: const InputDecoration(
+                    hintText: 'Buscar pela descrição',
+                    border: InputBorder.none,
+                  ),
+                  onChanged: store.definirBusca,
+                )
+              : const Text('Despesas'),
+        ),
+        actions: [
+          SignalBuilder(
+            builder: (context) => _buscando.value
+                ? IconButton(
+                    tooltip: 'Fechar busca',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => _fecharBusca(store),
+                  )
+                : IconButton(
+                    tooltip: 'Buscar despesa',
+                    icon: const Icon(Icons.search),
+                    onPressed: () => _buscando.value = true,
+                  ),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton.extended(
         // Hero tags diferentes: as abas ficam vivas no IndexedStack e dois
         // FABs com a mesma tag quebrariam a animação de navegação.
@@ -44,9 +95,10 @@ class DespesasScreen extends StatelessWidget {
                   ? null
                   : store.categoriaPorId.value[filtroId];
               return _CartaoTotal(
-                titulo: categoria == null
-                    ? 'Total do mês'
-                    : 'Total em ${categoria.nome}',
+                titulo: _tituloDoTotal(
+                  categoria: categoria,
+                  buscando: store.textoBusca.value.trim().isNotEmpty,
+                ),
                 total: store.totalVisivel.value,
                 quantidade: store.despesasVisiveis.value.length,
               );
@@ -65,6 +117,7 @@ class DespesasScreen extends StatelessWidget {
               builder: (context) => _ListaDespesas(
                 despesas: store.despesasVisiveis.value,
                 categorias: store.categoriaPorId.value,
+                textoBusca: store.textoBusca.value.trim(),
                 store: store,
               ),
             ),
@@ -73,6 +126,13 @@ class DespesasScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+String _tituloDoTotal({required Categoria? categoria, required bool buscando}) {
+  if (buscando && categoria != null) return 'Total da busca em ${categoria.nome}';
+  if (buscando) return 'Total da busca';
+  if (categoria != null) return 'Total em ${categoria.nome}';
+  return 'Total do mês';
 }
 
 /// Abre o formulário. Sem `despesa` = criar; com `despesa` = editar.
@@ -188,11 +248,13 @@ class _ListaDespesas extends StatelessWidget {
   const _ListaDespesas({
     required this.despesas,
     required this.categorias,
+    required this.textoBusca,
     required this.store,
   });
 
   final List<Despesa> despesas;
   final Map<int, Categoria> categorias;
+  final String textoBusca;
 
   /// Usado só para chamar ações (excluir), nunca para ler `.value` aqui.
   final AppStore store;
@@ -200,7 +262,12 @@ class _ListaDespesas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (despesas.isEmpty) {
-      return const _ListaVazia();
+      return _ListaVazia(
+        mensagem: textoBusca.isEmpty
+            ? 'Nenhuma despesa neste mês.\nToque em "Nova despesa" para lançar.'
+            : 'Nenhuma despesa com "$textoBusca" neste mês.\n'
+                'Tente outra palavra ou troque o mês.',
+      );
     }
 
     return ListView.builder(
@@ -233,8 +300,10 @@ class _ListaDespesas extends StatelessWidget {
             final messenger = ScaffoldMessenger.of(context);
             try {
               await store.removerDespesa(d.id!);
-              messenger.showSnackBar(
-                const SnackBar(content: Text('Despesa excluída')),
+              mostrarMensagemComDesfazer(
+                messenger,
+                texto: 'Despesa excluída',
+                aoDesfazer: () => store.restaurarDespesa(d),
               );
             } catch (_) {
               messenger.showSnackBar(
@@ -272,7 +341,9 @@ class _ListaDespesas extends StatelessWidget {
 }
 
 class _ListaVazia extends StatelessWidget {
-  const _ListaVazia();
+  const _ListaVazia({required this.mensagem});
+
+  final String mensagem;
 
   @override
   Widget build(BuildContext context) {
@@ -286,7 +357,7 @@ class _ListaVazia extends StatelessWidget {
             Icon(Icons.savings_outlined, size: 64, color: cor),
             const SizedBox(height: 12),
             Text(
-              'Nenhuma despesa neste mês.\nToque em "Nova despesa" para lançar.',
+              mensagem,
               textAlign: TextAlign.center,
               style: TextStyle(color: cor),
             ),

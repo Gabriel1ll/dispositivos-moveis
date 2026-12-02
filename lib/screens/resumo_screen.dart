@@ -5,6 +5,8 @@ import '../models/categoria.dart';
 import '../models/despesa.dart';
 import '../state/store_scope.dart';
 import '../util/formatadores.dart';
+import '../widgets/grafico_meses.dart';
+import '../widgets/grafico_rosca.dart';
 import '../widgets/seletor_mes.dart';
 
 /// Aba "Resumo": só leitura, feita inteiramente de signals `computed`.
@@ -27,12 +29,17 @@ class ResumoScreen extends StatelessWidget {
           // Os `.value` são lidos dentro de cada builder (é isso que inscreve
           // o SignalBuilder) e passados prontos para os widgets filhos.
           SignalBuilder(
-            builder: (context) => _Indicadores(
-              total: store.totalDoMes.value,
-              orcamento: store.orcamentoTotal.value,
-              mediaDiaria: store.mediaDiaria.value,
-              maior: store.maiorDespesa.value,
-            ),
+            builder: (context) {
+              final mes = store.mesSelecionado.value;
+              return _Indicadores(
+                total: store.totalDoMes.value,
+                orcamento: store.orcamentoTotal.value,
+                mediaDiaria: store.mediaDiaria.value,
+                maior: store.maiorDespesa.value,
+                variacao: store.variacaoSobreMesAnterior.value,
+                mesAnterior: DateTime(mes.year, mes.month - 1),
+              );
+            },
           ),
           SignalBuilder(
             builder: (context) =>
@@ -41,8 +48,14 @@ class ResumoScreen extends StatelessWidget {
           SignalBuilder(
             builder: (context) => _PorCategoria(
               total: store.totalDoMes.value,
-              totais: store.totalPorCategoria.value,
-              categorias: store.categorias.value,
+              ranking: store.rankingDoMes.value,
+            ),
+          ),
+          SignalBuilder(
+            builder: (context) => _UltimosMeses(
+              meses: store.totaisUltimosMeses.value,
+              mesSelecionado: store.mesSelecionado.value,
+              aoEscolherMes: store.irParaMes,
             ),
           ),
         ],
@@ -57,12 +70,25 @@ class _Indicadores extends StatelessWidget {
     required this.orcamento,
     required this.mediaDiaria,
     required this.maior,
+    required this.variacao,
+    required this.mesAnterior,
   });
 
   final int total;
   final int orcamento;
   final int mediaDiaria;
   final Despesa? maior;
+  final int? variacao;
+  final DateTime mesAnterior;
+
+  String? get _comparacao {
+    final variacao = this.variacao;
+    if (variacao == null) return null;
+    final nomeDoMes = formatarNomeDoMes(mesAnterior);
+    if (variacao > 0) return '$variacao% acima de $nomeDoMes';
+    if (variacao < 0) return '${variacao.abs()}% abaixo de $nomeDoMes';
+    return 'Igual a $nomeDoMes';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,14 +100,24 @@ class _Indicadores extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       child: Column(
         children: [
-          Row(
-            children: [
-              _Indicador(titulo: 'Gasto no mês', valor: formatarMoeda(total)),
-              _Indicador(
-                titulo: 'Orçamento',
-                valor: orcamento == 0 ? '—' : formatarMoeda(orcamento),
-              ),
-            ],
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _Indicador(
+                  titulo: 'Gasto no mês',
+                  valor: formatarMoeda(total),
+                  detalhe: _comparacao,
+                  corDoDetalhe: (variacao ?? 0) > 0
+                      ? tema.colorScheme.error
+                      : tema.colorScheme.primary,
+                ),
+                _Indicador(
+                  titulo: 'Orçamento',
+                  valor: orcamento == 0 ? '—' : formatarMoeda(orcamento),
+                ),
+              ],
+            ),
           ),
           Row(
             children: [
@@ -116,11 +152,19 @@ class _Indicadores extends StatelessWidget {
 }
 
 class _Indicador extends StatelessWidget {
-  const _Indicador({required this.titulo, required this.valor, this.cor});
+  const _Indicador({
+    required this.titulo,
+    required this.valor,
+    this.cor,
+    this.detalhe,
+    this.corDoDetalhe,
+  });
 
   final String titulo;
   final String valor;
   final Color? cor;
+  final String? detalhe;
+  final Color? corDoDetalhe;
 
   @override
   Widget build(BuildContext context) {
@@ -145,6 +189,16 @@ class _Indicador extends StatelessWidget {
                   ),
                 ),
               ),
+              if (detalhe case final detalhe?) ...[
+                const SizedBox(height: 2),
+                Text(
+                  detalhe,
+                  style: tema.textTheme.labelSmall?.copyWith(
+                    color: corDoDetalhe,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
@@ -190,25 +244,14 @@ class _Alertas extends StatelessWidget {
 }
 
 class _PorCategoria extends StatelessWidget {
-  const _PorCategoria({
-    required this.total,
-    required this.totais,
-    required this.categorias,
-  });
+  const _PorCategoria({required this.total, required this.ranking});
 
   final int total;
-  final Map<int, int> totais;
-  final List<Categoria> categorias;
+  final List<({Categoria categoria, int total})> ranking;
 
   @override
   Widget build(BuildContext context) {
     final tema = Theme.of(context);
-
-    // Só categorias com gasto no mês, da maior para a menor.
-    final ranking = <(Categoria, int)>[
-      for (final c in categorias)
-        if ((totais[c.id] ?? 0) > 0) (c, totais[c.id]!),
-    ]..sort((a, b) => b.$2.compareTo(a.$2));
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -221,12 +264,25 @@ class _PorCategoria extends StatelessWidget {
             Text(
               'Sem despesas neste mês.',
               style: TextStyle(color: tema.colorScheme.outline),
+            )
+          else ...[
+            Center(
+              child: GraficoRosca(
+                fatias: [
+                  for (final item in ranking)
+                    (cor: Color(item.categoria.cor), valor: item.total),
+                ],
+                rotuloCentral: 'Total',
+                valorCentral: formatarMoeda(total),
+              ),
             ),
-          for (final (categoria, valor) in ranking)
+            const SizedBox(height: 20),
+          ],
+          for (final item in ranking)
             _BarraCategoria(
-              categoria: categoria,
-              valor: valor,
-              proporcao: total == 0 ? 0.0 : valor / total,
+              categoria: item.categoria,
+              valor: item.total,
+              proporcao: total == 0 ? 0.0 : item.total / total,
             ),
         ],
       ),
@@ -272,6 +328,45 @@ class _BarraCategoria extends StatelessWidget {
               color: cor,
               backgroundColor: cor.withAlpha(40),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _UltimosMeses extends StatelessWidget {
+  const _UltimosMeses({
+    required this.meses,
+    required this.mesSelecionado,
+    required this.aoEscolherMes,
+  });
+
+  final List<({DateTime mes, int total})> meses;
+  final DateTime mesSelecionado;
+  final void Function(DateTime mes) aoEscolherMes;
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Últimos 6 meses', style: tema.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Toque num mês para ver os gastos dele.',
+            style: tema.textTheme.bodySmall
+                ?.copyWith(color: tema.colorScheme.outline),
+          ),
+          const SizedBox(height: 12),
+          GraficoMeses(
+            meses: meses,
+            mesSelecionado: mesSelecionado,
+            aoEscolherMes: aoEscolherMes,
           ),
         ],
       ),
