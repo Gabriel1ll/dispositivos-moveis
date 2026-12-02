@@ -42,6 +42,7 @@ Em qualquer aba, quando uma despesa faz uma categoria **passar do orçamento**, 
 
 Na primeira abertura o app cria 4 categorias de exemplo.
 
+**Resumo de 10 minutos para a arguição:** [`docs/resumo-arguicao.md`](docs/resumo-arguicao.md).
 **Consulta rápida para o vídeo e a arguição:** [`docs/guia-do-projeto.md`](docs/guia-do-projeto.md).
 **Arquitetura e construção do código, camada por camada:** [`docs/arquitetura.md`](docs/arquitetura.md).
 **Entregas (roteiros dos vídeos e relato do uso de IA):** [`docs/entregas.md`](docs/entregas.md).

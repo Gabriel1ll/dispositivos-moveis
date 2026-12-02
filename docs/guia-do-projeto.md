@@ -1,6 +1,7 @@
 # Guia do projeto — consulta rápida
 
 Documento de estudo da equipe para gravar os vídeos e responder à arguição.
+Versão de 10 minutos: `docs/resumo-arguicao.md`.
 Fiel ao código da branch `ian/desenvolvimento` em 02/12/2026. Instalação:
 `README.md`. Arquitetura e construção do código, camada por camada:
 `docs/arquitetura.md`.

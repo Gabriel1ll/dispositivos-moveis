@@ -178,7 +178,8 @@ Revisar quando as funcionalidades da versão final estiverem fechadas.
 Cada integrante domina uma parte, mas todos precisam saber o fluxo geral
 (`docs/guia-do-projeto.md`, seções 5 e 6) e a arquitetura em camadas
 (`docs/arquitetura.md`). O professor avisou que vai perguntar mais sobre
-arquitetura e construção do código.
+arquitetura e construção do código. Para revisar rápido:
+`docs/resumo-arguicao.md`.
 
 | Parte | Arquivos | O que precisa saber explicar | Quem |
 |---|---|---|---|

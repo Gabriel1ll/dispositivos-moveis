@@ -44,6 +44,7 @@ mudança de estrutura ou de padrão entra em `docs/arquitetura.md`.
 ├── docs/roteiro-video-entrega-2.md  roteiro do vídeo da Entrega 2: preparo, falas e conferências
 ├── docs/guia-do-projeto.md  ★ consulta rápida para o vídeo e a arguição
 ├── docs/arquitetura.md      ★ camadas, padrões e decisões: como o app foi construído
+├── docs/resumo-arguicao.md  resumo de 10 minutos do guia e da arquitetura
 ├── .planning/               planos NNN-nome.md, um por funcionalidade
 ├── lib/
 │   ├── main.dart            abre o banco, cria o store, carrega, runApp
