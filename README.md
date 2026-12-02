@@ -34,15 +34,25 @@ Os scripts `preparar.sh` (Linux/macOS) e `preparar.bat` (Windows) fazem os passo
 
 | Aba | O que faz |
 |---|---|
-| **Despesas** | Lista as despesas do mês, com total, filtro por categoria e troca de mês. "Nova despesa" cria; tocar num item edita; deslizar para a esquerda exclui (com confirmação). |
+| **Despesas** | Lista as despesas do mês, com total, filtro por categoria, **busca pela descrição** (ignora maiúsculas e acentos) e troca de mês. "Nova despesa" cria; tocar num item edita; deslizar para a esquerda exclui (com confirmação e **"Desfazer"**). |
 | **Categorias** | Lista as categorias com barra de progresso do orçamento do mês. "Nova categoria" cria; tocar edita; lixeira exclui (avisando quantas despesas serão apagadas junto). |
-| **Resumo** | Gasto no mês, orçamento total, quanto ainda pode gastar, média por dia, maior despesa, alerta de orçamento estourado e ranking por categoria. |
+| **Resumo** | Gasto no mês **comparado ao mês anterior**, orçamento total, quanto ainda pode gastar, média por dia, maior despesa, alerta de orçamento estourado, **gráfico de rosca** e ranking por categoria, e **evolução dos últimos 6 meses** (tocar num mês leva a ele em todas as abas). |
+
+Em qualquer aba, quando uma despesa faz uma categoria **passar do orçamento**, aparece um aviso automático com o atalho "Ver resumo".
 
 Na primeira abertura o app cria 4 categorias de exemplo.
+
+**Resumo de 10 minutos para a arguição:** [`docs/resumo-arguicao.md`](docs/resumo-arguicao.md).
+**Consulta rápida para o vídeo e a arguição:** [`docs/guia-do-projeto.md`](docs/guia-do-projeto.md).
+**Arquitetura e construção do código, camada por camada:** [`docs/arquitetura.md`](docs/arquitetura.md).
+**Entregas (roteiros dos vídeos e relato do uso de IA):** [`docs/entregas.md`](docs/entregas.md).
 
 ---
 
 ## Arquitetura
+
+Resumo abaixo. Camadas, padrões, decisões e perguntas prováveis:
+[`docs/arquitetura.md`](docs/arquitetura.md).
 
 ```
 lib/
@@ -57,10 +67,10 @@ lib/
 │   ├── despesa_repository.dart     CRUD SQL de despesas
 │   └── desktop_sqlite.dart    SQLite via FFI no Windows/Linux
 ├── state/
-│   ├── app_store.dart         ★ todos os signals, computeds e ações
+│   ├── app_store.dart         ★ todos os signals, computeds, effects e ações
 │   └── store_scope.dart       InheritedWidget que entrega o store às telas
 ├── screens/                   telas (abas e formulários)
-├── widgets/                   seletor de mês e diálogos
+├── widgets/                   seletor de mês, diálogos e gráficos (rosca e meses)
 └── util/formatadores.dart     R$, datas, leitura de valores digitados
 ```
 
@@ -85,12 +95,13 @@ Tela ──chama──▶ store.salvarDespesa()
 
 | Conceito | Onde | Para quê |
 |---|---|---|
-| `signal()` | `app_store.dart`: `categorias`, `despesas`, `mesSelecionado`, `filtroCategoriaId` | Estado de origem global |
-| `computed()` | `app_store.dart`: `despesasDoMes`, `totalDoMes`, `totalPorCategoria`, `categoriasEstouradas`, `maiorDespesa`, `mediaDiaria`... | Valores derivados, recalculados de forma preguiçosa e só quando uma dependência muda |
+| `signal()` | `app_store.dart`: `categorias`, `despesas`, `mesSelecionado`, `filtroCategoriaId`, `textoBusca` | Estado de origem global |
+| `computed()` | `app_store.dart`: `despesasDoMes`, `despesasVisiveis`, `totalDoMes`, `totalPorCategoria`, `categoriasEstouradas`, `maiorDespesa`, `mediaDiaria`, `rankingDoMes`, `totaisUltimosMeses`, `variacaoSobreMesAnterior`... | Valores derivados, recalculados de forma preguiçosa e só quando uma dependência muda |
+| `effect()` | `app_store.dart`: `observarOrcamentosEstourados`, ligado em `home_screen.dart` | Reação com efeito colateral: mostra o aviso quando uma categoria passa a estourar o orçamento |
 | `batch()` | `carregar()` e `removerCategoria()` | Várias escritas viram uma única notificação |
 | `SignalBuilder` | Todas as telas | Rebuild "cirúrgico": só o trecho que leu o signal é reconstruído |
 | `peek()` | `despesa_form_screen.dart` | Ler o valor sem se inscrever |
-| Signals locais + `dispose()` | `home_screen.dart` (aba), formulários (cor, data, categoria, "salvando") | Estado local da tela sem `setState` |
+| Signals locais + `dispose()` | `home_screen.dart` (aba), `despesas_screen.dart` (busca aberta), formulários (cor, data, categoria, "salvando") | Estado local da tela sem `setState` |
 
 Uma boa demonstração para o vídeo: lance uma despesa e mostre que as abas **Categorias** (barra de progresso) e **Resumo** (totais e alerta) já aparecem atualizadas, sem nenhum código de "atualizar tela". Trocar o mês numa aba também muda nas outras, porque todas leem o mesmo signal.
 
@@ -162,6 +173,8 @@ O arquivo `cofrinho.db` fica na pasta privada do app (`getDatabasesPath()`), por
 flutter test
 ```
 
-- `test/app_store_test.dart`: computeds, troca de mês, filtro, CRUD das duas entidades, cascata e rollback da exclusão otimista.
-- `test/formatadores_test.dart`: formatação de R$ e leitura de valores digitados.
+- `test/app_store_test.dart`: computeds, troca de mês, filtro, busca, CRUD das duas entidades, cascata, rollback da exclusão otimista, desfazer, histórico de 6 meses, variação mensal, ranking e o effect do alerta de orçamento.
+- `test/formatadores_test.dart`: formatação de R$, leitura de valores digitados, nomes de mês e normalização da busca.
 - `test/widget_test.dart`: a tela reage a mudanças no store sem `setState`.
+- `test/telas_entrega_2_test.dart`: busca, desfazer, alerta com "Ver resumo" e a aba Resumo no tamanho de um celular.
+- `test/rolagem_test.dart`: rolar além do topo não estica nem distorce a tela.

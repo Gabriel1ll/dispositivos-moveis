@@ -11,6 +11,8 @@ class CofrinhoApp extends StatelessWidget {
   final AppStore store;
 
   static const _corBase = Color(0xFF2E7D32);
+  static final _rolagemSemEfeitoNasBordas =
+      const MaterialScrollBehavior().copyWith(overscroll: false);
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +21,7 @@ class CofrinhoApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Cofrinho',
         debugShowCheckedModeBanner: false,
+        scrollBehavior: _rolagemSemEfeitoNasBordas,
         theme: ThemeData(useMaterial3: true, colorSchemeSeed: _corBase),
         darkTheme: ThemeData(
           useMaterial3: true,

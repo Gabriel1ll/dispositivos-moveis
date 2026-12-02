@@ -13,3 +13,6 @@ build/
 .vscode/
 *.swp
 .DS_Store
+
+# Claude Code (configuração pessoal de cada máquina)
+.claude/settings.local.json
