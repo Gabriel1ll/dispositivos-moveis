@@ -35,3 +35,32 @@ void mostrarMensagem(BuildContext context, String texto) {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(texto)));
 }
+
+void mostrarMensagemComDesfazer(
+  ScaffoldMessengerState messenger, {
+  required String texto,
+  required Future<void> Function() aoDesfazer,
+}) {
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(texto),
+        persist: false,
+        action: SnackBarAction(
+          label: 'Desfazer',
+          onPressed: () async {
+            try {
+              await aoDesfazer();
+            } catch (_) {
+              messenger.showSnackBar(
+                const SnackBar(
+                  content: Text('Não foi possível desfazer a exclusão.'),
+                ),
+              );
+            }
+          },
+        ),
+      ),
+    );
+}

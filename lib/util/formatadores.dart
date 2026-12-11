@@ -60,3 +60,26 @@ String formatarData(DateTime d) {
 
 /// -> "Novembro de 2026"
 String formatarMes(DateTime d) => '${_meses[d.month - 1]} de ${d.year}';
+
+String formatarNomeDoMes(DateTime data) => _meses[data.month - 1].toLowerCase();
+
+String formatarMesCurto(DateTime data) =>
+    formatarNomeDoMes(data).substring(0, 3);
+
+const _letrasSemAcento = {
+  'á': 'a', 'à': 'a', 'â': 'a', 'ã': 'a', 'ä': 'a',
+  'é': 'e', 'è': 'e', 'ê': 'e', 'ë': 'e',
+  'í': 'i', 'ì': 'i', 'î': 'i', 'ï': 'i',
+  'ó': 'o', 'ò': 'o', 'ô': 'o', 'õ': 'o', 'ö': 'o',
+  'ú': 'u', 'ù': 'u', 'û': 'u', 'ü': 'u',
+  'ç': 'c', 'ñ': 'n',
+};
+
+String normalizarParaBusca(String texto) {
+  return texto
+      .trim()
+      .toLowerCase()
+      .split('')
+      .map((letra) => _letrasSemAcento[letra] ?? letra)
+      .join();
+}

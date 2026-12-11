@@ -62,10 +62,13 @@ class FakeDespesaRepository implements DespesaRepository {
   @override
   Future<List<Despesa>> listar() async => dados.values.toList();
 
+  /// Como no SQLite: sem id, gera um novo; com id (o "Desfazer"), mantém.
   @override
   Future<Despesa> inserir(Despesa despesa) async {
-    final nova = despesa.copyWith(id: ++_ultimoId);
-    dados[nova.id!] = nova;
+    final id = despesa.id ?? ++_ultimoId;
+    if (id > _ultimoId) _ultimoId = id;
+    final nova = despesa.copyWith(id: id);
+    dados[id] = nova;
     return nova;
   }
 

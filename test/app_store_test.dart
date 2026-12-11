@@ -161,4 +161,212 @@ void main() {
     expect(store.nomeDeCategoriaEmUso('Mercado', ignorarId: 1), isFalse);
     expect(store.nomeDeCategoriaEmUso('Viagem'), isFalse);
   });
+
+  group('busca por descrição', () {
+    // Quem digita no celular raramente acerta maiúscula e acento: "pao" tem
+    // que achar "Pão". A busca só restringe a lista, nunca o total do mês.
+    test('ignora maiúsculas e acentos', () async {
+      store.definirBusca('SUPER');
+      expect(
+        store.despesasVisiveis.value.map((d) => d.descricao),
+        ['Supermercado'],
+      );
+
+      store.definirBusca('cinéma');
+      expect(store.despesasVisiveis.value.map((d) => d.descricao), ['Cinema']);
+
+      await store.salvarDespesa(Despesa(
+        descricao: 'Pão de queijo',
+        valorCentavos: 800,
+        data: DateTime(2026, 11, 15),
+        categoriaId: 1,
+      ));
+      store.definirBusca('  pao ');
+      expect(
+        store.despesasVisiveis.value.map((d) => d.descricao),
+        ['Pão de queijo'],
+      );
+    });
+
+    test('combina com o filtro de categoria e o total visível acompanha', () {
+      store.definirBusca('r');
+      expect(
+        store.despesasVisiveis.value.map((d) => d.descricao),
+        ['Supermercado', 'Feira'],
+      );
+      expect(store.totalVisivel.value, 11000);
+
+      store.alternarFiltro(2);
+      expect(store.despesasVisiveis.value, isEmpty);
+      expect(store.totalVisivel.value, 0);
+
+      store.definirBusca('');
+      expect(store.despesasVisiveis.value.map((d) => d.descricao), ['Cinema']);
+      expect(store.totalDoMes.value, 14000);
+    });
+
+    test('procura só dentro do mês selecionado', () {
+      store.definirBusca('show');
+      expect(store.despesasVisiveis.value, isEmpty);
+
+      store.irParaMes(DateTime(2026, 2));
+      expect(store.despesasVisiveis.value.map((d) => d.descricao), ['Show']);
+    });
+  });
+
+  test('restaurar uma despesa excluída a devolve à lista e ao banco', () async {
+    // É o "Desfazer" do SnackBar: a despesa volta com o mesmo id, no mesmo
+    // lugar da lista, e os totais voltam a contar com ela.
+    final cinema = store.despesas.value.firstWhere((d) => d.id == 3);
+    await store.removerDespesa(3);
+    expect(store.totalDoMes.value, 11000);
+
+    await store.restaurarDespesa(cinema);
+
+    expect(despesasRepo.dados[3], cinema);
+    expect(store.totalDoMes.value, 14000);
+    expect(
+      store.despesasDoMes.value.map((d) => d.descricao),
+      ['Cinema', 'Supermercado', 'Feira'],
+    );
+  });
+
+  group('comparação entre meses', () {
+    test('últimos 6 meses terminam no mês selecionado, com zero nos vazios',
+        () {
+      expect(store.totaisUltimosMeses.value, [
+        (mes: DateTime(2026, 6), total: 0),
+        (mes: DateTime(2026, 7), total: 0),
+        (mes: DateTime(2026, 8), total: 0),
+        (mes: DateTime(2026, 9), total: 0),
+        (mes: DateTime(2026, 10), total: 0),
+        (mes: DateTime(2026, 11), total: 14000),
+      ]);
+    });
+
+    test('a janela de 6 meses atravessa a virada de ano', () {
+      store.irParaMes(DateTime(2026, 2));
+      expect(
+        store.totaisUltimosMeses.value.map((item) => item.mes),
+        [
+          DateTime(2025, 9),
+          DateTime(2025, 10),
+          DateTime(2025, 11),
+          DateTime(2025, 12),
+          DateTime(2026, 1),
+          DateTime(2026, 2),
+        ],
+      );
+      expect(store.totaisUltimosMeses.value.last.total, 2800);
+    });
+
+    test('variação percentual sobre o mês anterior', () async {
+      await store.salvarDespesa(Despesa(
+        descricao: 'Gasolina',
+        valorCentavos: 10000,
+        data: DateTime(2026, 10, 15),
+        categoriaId: 2,
+      ));
+      store.irParaMes(DateTime(2026, 11));
+
+      expect(store.totalMesAnterior.value, 10000);
+      // (140,00 - 100,00) / 100,00 = +40%
+      expect(store.variacaoSobreMesAnterior.value, 40);
+
+      store.irParaMes(DateTime(2026, 3));
+      // março sem gastos, fevereiro com 28,00: caiu 100%
+      expect(store.variacaoSobreMesAnterior.value, -100);
+    });
+
+    test('sem gasto no mês anterior não há variação para mostrar', () {
+      // Dividir por zero daria infinito; a tela mostra outro texto.
+      expect(store.totalMesAnterior.value, 0);
+      expect(store.variacaoSobreMesAnterior.value, isNull);
+    });
+  });
+
+  test('ranking do mês tem só categorias com gasto, da maior para a menor',
+      () {
+    expect(
+      store.rankingDoMes.value
+          .map((item) => (item.categoria.nome, item.total)),
+      [('Mercado', 11000), ('Lazer', 3000)],
+    );
+
+    store.irParaMes(DateTime(2026, 3));
+    expect(store.rankingDoMes.value, isEmpty);
+  });
+
+  group('observador de orçamento estourado (effect)', () {
+    late List<List<String>> avisos;
+
+    void registrarAviso(List<Categoria> novas) {
+      avisos.add(novas.map((c) => c.nome).toList());
+    }
+
+    setUp(() => avisos = []);
+
+    test('avisa só quando uma categoria PASSA a estourar', () async {
+      // Mercado já começa estourado (110,00 de 100,00): isso não é novidade,
+      // então registrar o observador não pode gerar aviso.
+      final parar = store.observarOrcamentosEstourados(registrarAviso);
+      addTearDown(parar);
+      expect(avisos, isEmpty);
+
+      await store.salvarCategoria(lazer.copyWith(orcamentoCentavos: 5000));
+      expect(avisos, isEmpty, reason: 'Lazer gastou 30,00 de 50,00');
+
+      await store.salvarDespesa(Despesa(
+        descricao: 'Teatro',
+        valorCentavos: 2500,
+        data: DateTime(2026, 11, 20),
+        categoriaId: 2,
+      ));
+      expect(avisos, [
+        ['Lazer'],
+      ]);
+
+      await store.salvarDespesa(Despesa(
+        descricao: 'Sorvete',
+        valorCentavos: 100,
+        data: DateTime(2026, 11, 21),
+        categoriaId: 2,
+      ));
+      expect(avisos.length, 1, reason: 'Lazer já estava estourado');
+    });
+
+    test('volta a avisar se a categoria sai do estouro e estoura de novo',
+        () async {
+      final parar = store.observarOrcamentosEstourados(registrarAviso);
+      addTearDown(parar);
+
+      final feira = store.despesas.value.firstWhere((d) => d.id == 1);
+      await store.removerDespesa(1);
+      expect(avisos, isEmpty, reason: 'Mercado caiu para 50,00 de 100,00');
+
+      await store.restaurarDespesa(feira);
+      expect(avisos, [
+        ['Mercado'],
+      ]);
+    });
+
+    test('trocar de mês não dispara aviso', () {
+      final parar = store.observarOrcamentosEstourados(registrarAviso);
+      addTearDown(parar);
+
+      // Em fevereiro o Mercado não estoura; voltar para novembro "mostra" de
+      // novo um estouro que já existia. Não é uma despesa nova: sem aviso.
+      store.irParaMes(DateTime(2026, 2));
+      store.irParaMes(DateTime(2026, 11));
+      expect(avisos, isEmpty);
+    });
+
+    test('depois de parado, o observador não avisa mais', () async {
+      final parar = store.observarOrcamentosEstourados(registrarAviso);
+      parar();
+
+      await store.salvarCategoria(lazer.copyWith(orcamentoCentavos: 1000));
+      expect(avisos, isEmpty);
+    });
+  });
 }

@@ -4,6 +4,7 @@ import '../data/categoria_repository.dart';
 import '../data/despesa_repository.dart';
 import '../models/categoria.dart';
 import '../models/despesa.dart';
+import '../util/formatadores.dart';
 
 /// Estado global do app, construído com Flutter Signals.
 ///
@@ -39,6 +40,8 @@ class AppStore {
   /// Filtro opcional por categoria na aba "Despesas". `null` = todas.
   final filtroCategoriaId = signal<int?>(null);
 
+  final textoBusca = signal<String>('');
+
   // ---------------------------------------------------------------------------
   // Signals derivados
   // ---------------------------------------------------------------------------
@@ -56,12 +59,22 @@ class AppStore {
         .toList();
   });
 
-  /// O que aparece na lista: despesas do mês, aplicando o filtro de categoria.
+  /// O que aparece na lista: despesas do mês, aplicando o filtro de categoria
+  /// e a busca por descrição.
   late final despesasVisiveis = computed<List<Despesa>>(() {
     final filtro = filtroCategoriaId.value;
+    final busca = normalizarParaBusca(textoBusca.value);
     final doMes = despesasDoMes.value;
-    if (filtro == null) return doMes;
-    return doMes.where((d) => d.categoriaId == filtro).toList();
+    if (filtro == null && busca.isEmpty) return doMes;
+
+    return doMes
+        .where(
+          (despesa) =>
+              (filtro == null || despesa.categoriaId == filtro) &&
+              (busca.isEmpty ||
+                  normalizarParaBusca(despesa.descricao).contains(busca)),
+        )
+        .toList();
   });
 
   /// Soma das despesas visíveis (respeita o filtro).
@@ -124,6 +137,55 @@ class AppStore {
     final ehMesAtual = mes.year == hoje.year && mes.month == hoje.month;
     final dias = ehMesAtual ? hoje.day : diasNoMes;
     return (totalDoMes.value / dias).round();
+  });
+
+  static const mesesNoHistorico = 6;
+
+  late final totaisUltimosMeses =
+      computed<List<({DateTime mes, int total})>>(() {
+    final selecionado = mesSelecionado.value;
+    final totais = <DateTime, int>{
+      for (var recuo = mesesNoHistorico - 1; recuo >= 0; recuo--)
+        DateTime(selecionado.year, selecionado.month - recuo): 0,
+    };
+
+    for (final despesa in despesas.value) {
+      final mesDaDespesa = _inicioDoMes(despesa.data);
+      if (totais.containsKey(mesDaDespesa)) {
+        totais[mesDaDespesa] = totais[mesDaDespesa]! + despesa.valorCentavos;
+      }
+    }
+
+    return [
+      for (final MapEntry(key: mes, value: total) in totais.entries)
+        (mes: mes, total: total),
+    ];
+  });
+
+  late final totalMesAnterior = computed<int>(() {
+    final historico = totaisUltimosMeses.value;
+    return historico[historico.length - 2].total;
+  });
+
+  late final variacaoSobreMesAnterior = computed<int?>(() {
+    final anterior = totalMesAnterior.value;
+    if (anterior == 0) return null;
+    return ((totalDoMes.value - anterior) * 100 / anterior).round();
+  });
+
+  late final rankingDoMes =
+      computed<List<({Categoria categoria, int total})>>(() {
+    final totais = totalPorCategoria.value;
+
+    return [
+      for (final categoria in categorias.value)
+        if ((totais[categoria.id] ?? 0) > 0)
+          (categoria: categoria, total: totais[categoria.id]!),
+    ]..sort((primeiro, segundo) {
+        final porTotal = segundo.total.compareTo(primeiro.total);
+        if (porTotal != 0) return porTotal;
+        return primeiro.categoria.nome.compareTo(segundo.categoria.nome);
+      });
   });
 
   // ---------------------------------------------------------------------------
@@ -209,6 +271,11 @@ class AppStore {
     }
   }
 
+  Future<void> restaurarDespesa(Despesa despesa) async {
+    final restaurada = await despesaRepo.inserir(despesa);
+    despesas.value = _ordenarDespesas([...despesas.value, restaurada]);
+  }
+
   // ---------------------------------------------------------------------------
   // Ações: navegação e filtro
   // ---------------------------------------------------------------------------
@@ -228,6 +295,32 @@ class AppStore {
   void alternarFiltro(int? categoriaId) {
     filtroCategoriaId.value =
         filtroCategoriaId.value == categoriaId ? null : categoriaId;
+  }
+
+  void definirBusca(String texto) {
+    textoBusca.value = texto;
+  }
+
+  EffectCleanup observarOrcamentosEstourados(
+    void Function(List<Categoria> novasEstouradas) aoEstourar,
+  ) {
+    DateTime? mesObservado;
+    var idsJaEstourados = <int>{};
+
+    return effect(() {
+      final mes = mesSelecionado.value;
+      final estouradas = categoriasEstouradas.value;
+      final novasEstouradas = mes == mesObservado
+          ? estouradas
+              .where((categoria) => !idsJaEstourados.contains(categoria.id))
+              .toList()
+          : const <Categoria>[];
+
+      mesObservado = mes;
+      idsJaEstourados = {for (final categoria in estouradas) categoria.id!};
+
+      if (novasEstouradas.isNotEmpty) aoEstourar(novasEstouradas);
+    });
   }
 
   // ---------------------------------------------------------------------------
